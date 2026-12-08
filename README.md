@@ -182,10 +182,9 @@ can be installed alongside upstream Foliate. Its installed command is
 stored separately under the new ID. Existing data under the former ID is left
 in place; it is not automatically imported from upstream Foliate.
 
-Release v3.3.1 used the former ID `com.github.johnfactotum.Foliate`. The new ID
-applies to builds made after the rename; already published v3.3.1 bundles retain
-their original identity. Once a release with the new ID is published, install
-it using the commands above rather than reinstalling the old application.
+Release v3.3.1 used the former ID `com.github.johnfactotum.Foliate`. Starting with v3.3.2, Foliate Shelf uses the new ID; already published v3.3.1
+bundles retain their original identity. Install v3.3.2 using the commands above
+rather than reinstalling the old application.
 
 #### Publishing Flatpaks
 

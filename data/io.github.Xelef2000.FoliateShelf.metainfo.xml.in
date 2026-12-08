@@ -49,6 +49,16 @@
         </screenshot>
     </screenshots>
     <releases>
+        <release version="3.3.2" date="2026-12-08">
+            <description>
+                <p>Foliate Shelf now has its own application identity.</p>
+                <ul>
+                    <li>Install alongside upstream Foliate using io.github.Xelef2000.FoliateShelf.</li>
+                    <li>Use the foliate-shelf launcher and separate settings and storage.</li>
+                    <li>Publish signed x86_64 and ARM64 Flatpaks through GitHub Pages.</li>
+                </ul>
+            </description>
+        </release>
         <release version="3.3.1" date="2026-12-08">
             <description>
                 <p>Foliate Shelf adds Audiobookshelf integration.</p>
