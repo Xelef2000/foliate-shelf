@@ -1,6 +1,6 @@
 {
   "name": "foliate-shelf",
-  "version": "3.3.2",
+  "version": "3.3.3",
   "description": "Foliate ebook reader with Audiobookshelf libraries and progress sync",
   "repository": {
     "type": "git",
@@ -19,6 +19,7 @@
   },
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "test:integration": "python3 tests/test-audiobookshelf.py"
+    "test:integration": "python3 tests/test-audiobookshelf.py",
+    "test:icons": "gjs -m tests/icon-theme.js"
   }
 }

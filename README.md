@@ -39,6 +39,9 @@ files are reused, and failed downloads are retried on the next check.
 Click the active **Download All** button again to disable future checks and stop
 the current batch after its current book finishes.
 
+When your desktop icon theme is unavailable inside the Flatpak sandbox, Foliate
+Shelf falls back to Adwaita so toolbar and catalog icons remain visible.
+
 Catalogs show book covers, cached locally for offline browsing. Missing covers
 use a placeholder; cover requests are limited to four at a time.
 
@@ -61,6 +64,7 @@ Development checks:
 ```sh
 npm test
 npm run test:integration
+npm run test:icons # requires a display
 # Also exercise the GTK catalog and reader-position integration (requires a display):
 ABS_TEST_UI=1 npm run test:integration
 ```

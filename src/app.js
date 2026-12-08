@@ -1,3 +1,4 @@
+import { setupIconTheme } from './icon-theme.js'
 import Gtk from 'gi://Gtk'
 import Adw from 'gi://Adw'
 import GObject from 'gi://GObject'
@@ -283,9 +284,8 @@ export const Application = GObject.registerClass({
                 settings.set_int('color-scheme', styleManager.color_scheme))
         }
 
-        const theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
-        if (pkg.useResource) theme.add_resource_path(pkg.modulepath('/icons'))
-        else theme.add_search_path(pkg.modulepath('/icons'))
+        const disconnectIconTheme = setupIconTheme(Gdk.Display.get_default())
+        this.connect('shutdown', disconnectIconTheme)
 
         const cssProvider = new Gtk.CssProvider()
         cssProvider.load_from_data(`

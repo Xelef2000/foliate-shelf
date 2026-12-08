@@ -1,5 +1,5 @@
 project('io.github.Xelef2000.FoliateShelf',
-    version: '3.3.2',
+    version: '3.3.3',
     meson_version: '>= 0.59.0',
 )
 

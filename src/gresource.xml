@@ -11,6 +11,7 @@
     <file>data.js</file>
     <file>format.js</file>
     <file>image-viewer.js</file>
+    <file>icon-theme.js</file>
     <file>library.js</file>
     <file>navbar.js</file>
     <file>search.js</file>
