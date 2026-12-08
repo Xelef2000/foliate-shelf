@@ -160,11 +160,51 @@ GSETTINGS_SCHEMA_DIR=run/share/glib-2.0/schemas ./run/bin/foliate
 
 ### Flatpak
 
-The original Foliate is available on [Flathub](https://flathub.org/apps/details/com.github.johnfactotum.Foliate).
+Foliate Shelf provides signed Flatpaks for **x86_64** and **ARM64 (aarch64)**.
+Add the update repository once, then install:
 
-These upstream packages do not include Foliate Shelf's Audiobookshelf integration.
+```sh
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --user --if-not-exists foliate-shelf https://xelef2000.github.io/foliate-shelf/foliate-shelf.flatpakrepo
+flatpak install --user foliate-shelf com.github.johnfactotum.Foliate
+flatpak run com.github.johnfactotum.Foliate
+```
 
-For development with Flatpak, use [GNOME Builder](https://wiki.gnome.org/Apps/Builder) to open and run the project.
+Your software manager or `flatpak update` installs subsequent releases from this
+repository. The GNOME runtime comes from Flathub. You can also download the
+architecture-specific `.flatpak` bundle from [Releases](https://github.com/Xelef2000/foliate-shelf/releases)
+and install it with `flatpak install --user ./foliate-shelf-<tag>-<arch>.flatpak`.
+Bundles include the repository URL and public signing key for future updates.
+
+This fork currently uses Foliate's original application ID. Installing it
+replaces an existing Flatpak installation of upstream Foliate; it does not
+provide a second application alongside it.
+
+#### Publishing Flatpaks
+
+The **Release Flatpaks** GitHub Actions workflow runs when a release is published.
+It builds the release tag and its submodules on native x86_64 and ARM64 runners,
+attaches signed bundles and `Flatpak-SHA256SUMS` to that release, and publishes the
+latest stable release as an OSTree repository through GitHub Pages. Prereleases
+and manual rebuilds of older releases receive bundles without replacing the
+stable update repository. Rerun an existing release through **Actions → Release
+Flatpaks → Run workflow**, supplying its tag.
+
+GitHub Pages must use **GitHub Actions** as its build source. The private signing
+key is stored in the repository's `FLATPAK_GPG_PRIVATE_KEY` Actions secret. Its
+public key is committed at `packaging/flatpak-signing-key.asc`. Keep that secret
+when changing workflow settings; replacing the key requires an explicit trust
+migration for existing installations. Signing keys are imported only in the
+publishing job and removed from the runner afterward.
+
+The published repository contains the current stable builds for both
+architectures, without bundled runtime dependencies or accumulated old versions.
+This keeps it small enough for [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+GitHub Releases retains the standalone bundles for older releases.
+
+To build locally with Flatpak Builder, use
+`com.github.johnfactotum.Foliate.json`. The release workflow replaces its Git
+source with the checked-out release directory to avoid building a moving branch.
 
 ### Snap
 

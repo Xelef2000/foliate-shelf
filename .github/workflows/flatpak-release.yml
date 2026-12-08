@@ -1,0 +1,189 @@
+name: Release Flatpaks
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag to build (for example v3.3.1)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flatpak-release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - name: Resolve published release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          git check-ref-format "refs/tags/$RELEASE_TAG"
+          gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft == false' | grep -qx true
+          printf 'tag=%s\n' "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - name: Check out build tooling
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Check out release source and submodules
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.release.outputs.tag }}
+          path: source
+          submodules: recursive
+          persist-credentials: false
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: Generate manifest for the checked-out release
+        run: python3 packaging/flatpak-release.py manifest source release-manifest.json
+      - name: Build release
+        env:
+          FLATPAK_ARCH: ${{ matrix.arch }}
+        run: |
+          flatpak-builder --user --assumeyes --install-deps-from=flathub \
+            --arch="$FLATPAK_ARCH" --default-branch=stable --force-clean \
+            --disable-rofiles-fuse --repo=build-repo build-dir release-manifest.json
+          mkdir -p bundles
+          flatpak build-bundle --arch="$FLATPAK_ARCH" \
+            --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            build-repo "bundles/foliate-shelf-$FLATPAK_ARCH.flatpak" \
+            com.github.johnfactotum.Foliate stable
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-${{ matrix.arch }}
+          path: bundles/*.flatpak
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [release, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: flatpak-pages
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: flatpak-*
+          merge-multiple: true
+          path: bundles
+      - name: Install publishing tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak gnupg
+      - name: Import signing key
+        env:
+          FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
+        run: |
+          test -n "$FLATPAK_GPG_PRIVATE_KEY" || { echo 'Missing FLATPAK_GPG_PRIVATE_KEY secret'; exit 1; }
+          export GNUPGHOME="$RUNNER_TEMP/flatpak-gnupg"
+          install -m 700 -d "$GNUPGHOME"
+          printf '%s' "$FLATPAK_GPG_PRIVATE_KEY" | gpg --batch --import
+          KEY_ID=$(gpg --show-keys --with-colons packaging/flatpak-signing-key.asc | awk -F: '$1 == "fpr" {print $10; exit}')
+          gpg --batch --list-secret-keys "$KEY_ID"
+          printf 'GNUPGHOME=%s\nFLATPAK_GPG_KEY_ID=%s\n' "$GNUPGHOME" "$KEY_ID" >> "$GITHUB_ENV"
+      - name: Sign repository and release bundles
+        env:
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+          REPOSITORY: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          REPO_NAME=${REPOSITORY#*/}
+          REPO_URL="https://${OWNER,,}.github.io/$REPO_NAME/repo/"
+          mkdir -p site/repo signed-bundles
+          for arch in x86_64 aarch64; do
+            flatpak build-import-bundle --no-update-summary --gpg-sign="$FLATPAK_GPG_KEY_ID" \
+              site/repo "bundles/foliate-shelf-$arch.flatpak"
+          done
+          gpg --batch --export "$FLATPAK_GPG_KEY_ID" > "$RUNNER_TEMP/flatpak-public-key.gpg"
+          flatpak build-update-repo --gpg-sign="$FLATPAK_GPG_KEY_ID" \
+            --gpg-import="$RUNNER_TEMP/flatpak-public-key.gpg" \
+            --title='Foliate Shelf' --default-branch=stable --generate-static-deltas site/repo
+          for arch in x86_64 aarch64; do
+            flatpak build-bundle --arch="$arch" --repo-url="$REPO_URL" \
+              --gpg-keys="$RUNNER_TEMP/flatpak-public-key.gpg" \
+              --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+              site/repo "signed-bundles/foliate-shelf-$RELEASE_TAG-$arch.flatpak" \
+              com.github.johnfactotum.Foliate stable
+          done
+          python3 packaging/flatpak-release.py site site "$REPO_URL" "$RUNNER_TEMP/flatpak-public-key.gpg"
+          cp site/foliate-shelf.flatpakrepo signed-bundles/
+          cd signed-bundles
+          sha256sum *.flatpak *.flatpakrepo > Flatpak-SHA256SUMS
+      - name: Attach signed bundles to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+        run: gh release upload "$RELEASE_TAG" signed-bundles/* --clobber
+      - name: Publish only the latest stable release to the update repository
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          LATEST=$(gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name')
+          if [ "$RELEASE_TAG" = "$LATEST" ]; then
+            echo 'deploy=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Bundles attached; leaving the stable update repository on the latest release.'
+          fi
+      - uses: actions/configure-pages@v5
+        if: steps.latest.outputs.deploy == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.latest.outputs.deploy == 'true'
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        if: steps.latest.outputs.deploy == 'true'
+        id: deployment
+      - name: Remove signing key from the runner
+        if: always()
+        run: |
+          if [ -n "${GNUPGHOME:-}" ]; then
+            gpgconf --kill gpg-agent || true
+            python3 -c 'import os, shutil; shutil.rmtree(os.environ["GNUPGHOME"], ignore_errors=True)'
+          fi
