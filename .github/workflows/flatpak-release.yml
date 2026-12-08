@@ -181,6 +181,16 @@ jobs:
       - uses: actions/deploy-pages@v4
         if: steps.latest.outputs.deploy == 'true'
         id: deployment
+      - name: Verify the public signed repository
+        if: steps.latest.outputs.deploy == 'true'
+        env:
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          curl --fail --retry 8 --retry-delay 5 --retry-all-errors             "${PAGES_URL%/}/foliate-shelf.flatpakrepo" -o "$RUNNER_TEMP/foliate-shelf.flatpakrepo"
+          flatpak --user remote-add --if-not-exists --from foliate-shelf "$RUNNER_TEMP/foliate-shelf.flatpakrepo"
+          for arch in x86_64 aarch64; do
+            flatpak --user remote-info --arch="$arch" foliate-shelf com.github.johnfactotum.Foliate//stable
+          done
       - name: Remove signing key from the runner
         if: always()
         run: |
