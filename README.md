@@ -178,7 +178,12 @@ Bundles include the repository URL and public signing key for future updates.
 
 This fork currently uses Foliate's original application ID. Installing it
 replaces an existing Flatpak installation of upstream Foliate; it does not
-provide a second application alongside it.
+provide a second application alongside it. If you already have upstream Foliate
+installed, switch its origin explicitly:
+
+```sh
+flatpak install --user --reinstall foliate-shelf com.github.johnfactotum.Foliate
+```
 
 #### Publishing Flatpaks
 
