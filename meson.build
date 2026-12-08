@@ -1,5 +1,5 @@
 project('com.github.johnfactotum.Foliate',
-    version: '3.3.0',
+    version: '3.3.1',
     meson_version: '>= 0.59.0',
 )
 
@@ -12,6 +12,7 @@ if get_option('check_runtime_deps')
     dependency('gtk4', version: '>= 4.12')
     dependency('libadwaita-1', version: '>= 1.8')
     dependency('webkitgtk-6.0', version: '>= 2.40.1')
+    dependency('libsoup-3.0', version: '>= 3.0')
 endif
 
 subdir('data')

@@ -1,11 +1,74 @@
-<img src="data/com.github.johnfactotum.Foliate.svg" align="left" style="margin-right:8px"> 
+<img src="data/com.github.johnfactotum.Foliate.svg" align="left" style="margin-right:8px">
 <br><br>
 
-# Foliate
+# Foliate Shelf
 
-Read books in style.
+A fork of [Foliate](https://github.com/johnfactotum/foliate) with Audiobookshelf
+integration: browse ebook libraries, download books for offline reading, and sync
+reading positions across devices.
+
+- Sign in to one or more Audiobookshelf accounts and browse libraries as catalogs.
+- Open books with automatic local downloads and choose a download folder per library.
+- Keep whole libraries downloaded, including new arrivals checked every five minutes.
+- Browse cached book covers and sync EPUB positions in both directions.
+
+Download the latest [Foliate Shelf release](https://github.com/Xelef2000/foliate-shelf/releases).
+The source archive includes `foliate-js`; GitHub's automatically generated source
+archives omit submodule contents.
 
 ![Screenshot](data/screenshots/screenshot.png)
+
+## Audiobookshelf
+
+Choose **Audiobookshelf…** in the library sidebar and enter your server URL,
+username, and password. URLs with a base path (for example,
+`https://books.example.org/audiobookshelf`) are supported. Each book library
+appears under Catalogs; podcasts are excluded and only items with a primary
+ebook are shown. Audiobookshelf groups ebook and audiobook libraries under the
+same library type, so audio-only libraries may appear as empty catalogs.
+
+Click a book to download it into Foliate's application data directory and open
+it directly. Subsequent opens use the saved file, including while offline.
+Use **Download All** to save every ebook in the selected library, or the folder
+button to choose that library's download destination. A new destination applies
+to future downloads; existing files stay available at their original location.
+**Download All** also enables automatic downloads for that library. Foliate checks
+for new books on startup and every five minutes while the app is running, even
+when you switch catalogs or open a book. The setting survives restarts. Existing
+files are reused, and failed downloads are retried on the next check.
+Click the active **Download All** button again to disable future checks and stop
+the current batch after its current book finishes.
+
+Catalogs show book covers, cached locally for offline browsing. Missing covers
+use a placeholder; cover requests are limited to four at a time.
+
+EPUB reading positions (CFI and percentage) sync on opening and every five
+seconds while reading. Remote changes move an open reader to the new position.
+Local changes are saved immediately and retried after a network failure,
+including in the background while the application remains open. If both devices
+changed a position offline, the newer timestamp wins; this assumes reasonably
+synchronized device clocks. Audiobook playback positions are left untouched.
+Percentage-only positions also work when the server has no CFI.
+
+Sessions survive application restarts. Passwords are not saved; access tokens
+are stored in a private file (mode 0600) in the Audiobookshelf application data
+folder. Use HTTPS for remote servers. To remove a session or renew an expired
+token, open **Audiobookshelf…** and sign out or sign in again. Downloaded books
+and local reading data remain on disk after signing out.
+
+Development checks:
+
+```sh
+npm test
+npm run test:integration
+# Also exercise the GTK catalog and reader-position integration (requires a display):
+ABS_TEST_UI=1 npm run test:integration
+```
+
+The integration test uses a disposable local HTTP server and temporary storage;
+it does not require an Audiobookshelf account. The public demo at
+<https://audiobooks.dev> can also be used with its published `demo` / `demo`
+credentials; avoid changing shared users' progress when testing there.
 
 ## Installation
 
@@ -14,6 +77,7 @@ Read books in style.
 - `gjs` (>= 1.82)
 - `gtk4` (>= 4.12)
 - `libadwaita` (>= 1.8; `gir1.2-adw-1` in Debian-based distros)
+- `libsoup-3.0` (including its GObject introspection typelib)
 - `webkitgtk-6.0` (`webkitgtk6.0` in Fedora; `gir1.2-webkit-6.0` in Debian-based distros)
 
 #### Optional Dependencies
@@ -29,14 +93,15 @@ If installed, `tracker` (>= 3; `gir1.2-tracker-3.0` in Debian-based distros) and
 The repo uses git submodules. Before running or installing, make sure you clone the whole thing with `--recurse-submodules`:
 
 ```
-git clone --recurse-submodules https://github.com/johnfactotum/foliate.git 
+git clone --recurse-submodules https://github.com/Xelef2000/foliate-shelf.git
 ```
 
-Or download the tarball (the `.tar.xz` file) from the [Releases](https://github.com/johnfactotum/foliate/releases) page.
+Or download the `foliate-shelf-<version>.tar.xz` asset from the
+[Releases](https://github.com/Xelef2000/foliate-shelf/releases) page.
 
 ### Run without Building or Installing
 
-It's possible to run directly from the source tree without building or installing. Simply run
+After cloning, run `cd foliate-shelf`. It's possible to run directly from the source tree without building or installing. Simply run
 
 ```
 gjs -m src/main.js
@@ -58,7 +123,8 @@ GSETTINGS_SCHEMA_DIR=data gjs -m src/main.js
 
 ### Building and Installing from Source
 
-The following dependencies are required for building:
+The following dependencies are required for building, along with development
+packages for the runtime libraries (including `gjs-1.0` for pkg-config):
 
 - `meson` (>= 0.59)
 - `pkg-config`
@@ -94,13 +160,15 @@ GSETTINGS_SCHEMA_DIR=run/share/glib-2.0/schemas ./run/bin/foliate
 
 ### Flatpak
 
-Foliate is available on [Flathub](https://flathub.org/apps/details/com.github.johnfactotum.Foliate).
+The original Foliate is available on [Flathub](https://flathub.org/apps/details/com.github.johnfactotum.Foliate).
 
-For developement with Flatpak, use [GNOME Builder](https://wiki.gnome.org/Apps/Builder) to open and run the project.
+These upstream packages do not include Foliate Shelf's Audiobookshelf integration.
+
+For development with Flatpak, use [GNOME Builder](https://wiki.gnome.org/Apps/Builder) to open and run the project.
 
 ### Snap
 
-Foliate is available on the [Snap Store](https://snapcraft.io/foliate). To install:
+The original Foliate is available on the [Snap Store](https://snapcraft.io/foliate). To install:
 
 ```
 sudo snap install foliate

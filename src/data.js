@@ -5,8 +5,67 @@ import * as utils from './utils.js'
 
 import { AnnotationModel, BookmarkModel } from './annotations.js'
 import { getURIStore, getBookList } from './library.js'
+import { getAudiobookshelf } from './audiobookshelf.js'
 
 export class BookData {
+    #binding
+    #timer
+    #syncing = false
+    #applying = false
+    #lastCFI
+    #lastFraction
+    #closed = false
+    async prepareAudiobookshelf(file) {
+        this.#binding = getAudiobookshelf().binding(file)
+        if (!this.#binding) return
+        try {
+            const position = await getAudiobookshelf().sync(this.#binding)
+            if (position) {
+                this.storage.set('lastLocation', position.cfi)
+                this.storage.set('audiobookshelfFraction', position.fraction)
+                this.#lastCFI = position.cfi
+                this.#lastFraction = position.fraction
+            }
+        } catch (error) { console.warn(error.message) }
+    }
+    saveProgress(cfi, current, total, fraction) {
+        this.storage.set('progress', [current, total])
+        this.storage.set('lastLocation', cfi)
+        if (!this.#binding || this.#applying || cfi === this.#lastCFI) return
+        this.#lastCFI = cfi
+        this.#lastFraction = Number.isFinite(fraction) ? fraction : total > 0 ? current / total : 0
+        getAudiobookshelf().queue(this.#binding, cfi, this.#lastFraction)
+    }
+    async syncAudiobookshelf() {
+        if (!this.#binding || this.#syncing || this.#closed) return
+        this.#syncing = true
+        try {
+            const position = await getAudiobookshelf().sync(this.#binding)
+            if (!position || this.#closed || (position.cfi === this.#lastCFI
+                && (position.cfi || position.fraction === this.#lastFraction))) return
+            this.#applying = true
+            this.#lastCFI = position.cfi
+            this.#lastFraction = position.fraction
+            this.storage.set('lastLocation', position.cfi)
+            this.storage.set('audiobookshelfFraction', position.fraction)
+            for (const view of this.views) {
+                if (position.cfi) await view.goTo(position.cfi)
+                else await view.goToFraction(position.fraction)
+            }
+        } catch (error) { console.warn(error.message) }
+        finally {
+            this.#applying = false
+            this.#syncing = false
+        }
+    }
+    close() {
+        this.#closed = true
+        if (this.#timer) GLib.source_remove(this.#timer)
+        this.storage.saveNow()
+        if (this.#binding) getAudiobookshelf().sync(this.#binding)
+            .catch(error => console.warn(error.message))
+    }
+
     annotations = utils.connect(new AnnotationModel(), {
         'update-annotation': async (_, annotation) => {
             for (const view of this.views) await view.addAnnotation(annotation)
@@ -27,6 +86,15 @@ export class BookData {
     async initView(view, init) {
         const lastLocation = this.storage.get('lastLocation', null)
         await view.init({ lastLocation })
+        if (this.#binding && !lastLocation) {
+            const fraction = this.storage.get('audiobookshelfFraction', null)
+            if (fraction !== null) await view.goToFraction(fraction)
+        }
+        if (this.#binding && !this.#timer) this.#timer = GLib.timeout_add_seconds(
+            GLib.PRIORITY_DEFAULT, 5, () => {
+                this.syncAudiobookshelf()
+                return GLib.SOURCE_CONTINUE
+            })
 
         if (init) {
             const bookmarks = this.storage.get('bookmarks', [])
@@ -105,7 +173,7 @@ class BookDataStore {
     #map = new Map()
     #views = new Map()
     #keys = new WeakMap()
-    get(key, view) {
+    async get(key, view, file) {
         const map = this.#map
         if (map.has(key)) {
             this.#views.get(key).add(view)
@@ -118,6 +186,7 @@ class BookDataStore {
             map.set(key, obj)
             this.#views.set(key, views)
             this.#keys.set(view, key)
+            await obj.prepareAudiobookshelf(file)
             return obj.initView(view, true)
         }
     }
@@ -126,6 +195,7 @@ class BookDataStore {
         const views = this.#views.get(key)
         views.delete(view)
         if (!views.size) {
+            this.#map.get(key).close()
             this.#map.delete(key)
             this.#views.delete(key)
         }

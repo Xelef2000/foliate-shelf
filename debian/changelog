@@ -1,3 +1,10 @@
+foliate (3.3.1) unstable; urgency=medium
+
+  * Add Audiobookshelf catalogs, automatic downloads, covers, and progress sync.
+  * Fix catalog layout and shutdown cleanup.
+
+ -- Felix <felix@niederer.dev>  Tue, 08 Dec 2026 20:07:55 +0100
+
 foliate (3.3.0) bionic; urgency=medium
 
   * New version

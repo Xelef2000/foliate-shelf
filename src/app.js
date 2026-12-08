@@ -125,6 +125,9 @@ const ApplicationWindow = GObject.registerClass({
         if (this.file) this.openFile(this.file)
         else this.showLibrary()
     }
+    shutdown() {
+        this.#library?.shutdown()
+    }
     add_toast(toast) {
         this.content.add_toast(toast)
     }
@@ -439,6 +442,7 @@ export const Application = GObject.registerClass({
         }
     }
     connectWindowRemoved(application, window) {
+        window.shutdown?.()
         // this seems to be needed for destroying the web view
         window.run_dispose()
     }

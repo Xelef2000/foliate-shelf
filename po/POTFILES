@@ -1,5 +1,6 @@
 src/annotations.js
 src/app.js
+src/audiobookshelf-view.js
 src/book-info.js
 src/book-viewer.js
 src/format.js

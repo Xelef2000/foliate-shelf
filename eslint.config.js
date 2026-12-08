@@ -2,6 +2,9 @@ import js from '@eslint/js'
 import globals from 'globals'
 
 export default [js.configs.recommended, { ignores: ['src/foliate-js'] }, {
+    files: ['tests/audiobookshelf-integration.js'],
+    languageOptions: { globals: { print: 'readonly' } },
+}, {
     languageOptions: {
         globals: {
             ...globals.browser,

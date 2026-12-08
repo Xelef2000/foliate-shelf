@@ -21,6 +21,7 @@ import { ImageViewer } from './image-viewer.js'
 import { formatLanguageMap, formatAuthors, makeBookInfoWindow } from './book-info.js'
 import { themes, invertTheme, themeCssProvider } from './themes.js'
 import { dataStore, BookData } from './data.js'
+import { getAudiobookshelf } from './audiobookshelf.js'
 
 // for use in the WebView
 const uiText = {
@@ -169,7 +170,6 @@ GObject.registerClass({
             enable_write_console_messages_to_stdout: true,
             enable_developer_extras: true,
             enable_back_forward_navigation_gestures: false,
-            enable_hyperlink_auditing: false,
             enable_html5_database: false,
             enable_html5_local_storage: false,
             enable_smooth_scrolling: false,
@@ -829,10 +829,14 @@ export const BookViewer = GObject.registerClass({
             this._book_cover.hide()
         }
 
+        const binding = getAudiobookshelf().binding(this.#file)
+        // Identical editions on different accounts must have independent progress.
+        if (binding) book.metadata.identifier = 'audiobookshelf:'
+            + GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256, binding, -1)
         book.metadata.identifier ||= makeIdentifier(this.#file)
         const { identifier } = book.metadata
         if (identifier) {
-            this.#data = await dataStore.get(identifier, this._view)
+            this.#data = await dataStore.get(identifier, this._view, this.#file)
             const { annotations, bookmarks } = this.#data
             this._annotation_view.setupModel(annotations)
             this._bookmark_view.setupModel(bookmarks)
@@ -861,8 +865,7 @@ export const BookViewer = GObject.registerClass({
         this._bookmark_view.update(payload)
         this._annotation_view.update(payload)
         if (this.#data) {
-            this.#data.storage.set('progress', [location.current, location.total])
-            this.#data.storage.set('lastLocation', cfi)
+            this.#data.saveProgress(cfi, location.current, location.total, payload.fraction)
         }
     }
     #deleteAnnotation(annotation) {
@@ -994,7 +997,15 @@ export const BookViewer = GObject.registerClass({
         win.add_controller(utils.addShortcuts({ '<ctrl>w': () => win.close() }))
         win.present()
     }
+    #releaseData() {
+        if (!this.#data) return
+        utils.disconnectWith(this, this.#data.annotations)
+        utils.disconnectWith(this, this.#data.bookmarks)
+        dataStore.delete(this._view)
+        this.#data = null
+    }
     open(file) {
+        this.#releaseData()
         this._top_overlay_box.show()
         // "It is better not to show spinners for very short periods of time [...]
         // consider only showing the spinner after a period of time has elapsed."
@@ -1072,9 +1083,7 @@ export const BookViewer = GObject.registerClass({
         this._navbar.tts_box.kill()
         this._view.viewSettings.unbindSettings()
         this._view.fontSettings.unbindSettings()
-        utils.disconnectWith(this, this.#data.annotations)
-        utils.disconnectWith(this, this.#data.bookmarks)
-        dataStore.delete(this._view)
+        this.#releaseData()
 
         // it seems that it's necessary to explicitly destroy web view
         this._view.webView.unparent()

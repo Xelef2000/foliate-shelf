@@ -12,9 +12,9 @@ Build-Depends: debhelper-compat(=13),
 	appstream
 Standards-Version: 4.5.0
 Rules-Requires-Root: no
-Homepage: https://johnfactotum.github.io/foliate/
-Vcs-Browser: https://github.com/johnfactotum/foliate
-Vcs-Git: https://github.com/johnfactotum/foliate.git
+Homepage: https://github.com/Xelef2000/foliate-shelf
+Vcs-Browser: https://github.com/Xelef2000/foliate-shelf
+Vcs-Git: https://github.com/Xelef2000/foliate-shelf.git
 
 Package: foliate
 Architecture: all
@@ -22,6 +22,7 @@ Depends: ${misc:Depends},
 	gjs (>= 1.82),
 	gir1.2-gtk-4.0 (>= 4.12),
 	gir1.2-adw-1 (>= 1.8),
+	gir1.2-soup-3.0,
 	gir1.2-webkit-6.0
 Suggests: gir1.2-tracker-3.0
 Description: Read e-books in style

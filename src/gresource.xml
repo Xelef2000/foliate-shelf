@@ -3,6 +3,9 @@
   <gresource prefix="/com/github/johnfactotum/Foliate">
     <file>annotations.js</file>
     <file>app.js</file>
+    <file>audiobookshelf.js</file>
+    <file>audiobookshelf-core.js</file>
+    <file>audiobookshelf-view.js</file>
     <file>book-info.js</file>
     <file>book-viewer.js</file>
     <file>data.js</file>

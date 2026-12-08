@@ -13,6 +13,9 @@ import * as format from './format.js'
 import { exportAnnotations } from './annotations.js'
 import { formatLanguageMap, formatAuthors, makeBookInfoWindow } from './book-info.js'
 
+import { getAudiobookshelf } from './audiobookshelf.js'
+import { AudiobookshelfView, accountDialog } from './audiobookshelf-view.js'
+
 import WebKit from 'gi://WebKit'
 import { WebView } from './webview.js'
 
@@ -504,7 +507,6 @@ GObject.registerClass({
                 enable_write_console_messages_to_stdout: true,
                 enable_developer_extras: true,
                 enable_back_forward_navigation_gestures: false,
-                enable_hyperlink_auditing: false,
                 enable_html5_database: false,
                 enable_html5_local_storage: false,
                 enable_javascript_markup: false,
@@ -643,8 +645,10 @@ GObject.registerClass({
             })
     }
     vfunc_unroot() {
-        this.child?.unparent()
-        this.child?.run_dispose()
+        const child = this.child
+        child?.unparent()
+        child?.run_dispose()
+        super.vfunc_unroot()
     }
 })
 
@@ -699,7 +703,7 @@ const SidebarRow = GObject.registerClass({
             button: Gdk.BUTTON_SECONDARY,
         }), {
             'pressed': (_, __, x, y) => {
-                if (this.item.type === 'catalog') {
+                if (this.item.type === 'catalog' && !this.item.value.startsWith('audiobookshelf:')) {
                     this.#popover.pointing_to = new Gdk.Rectangle({ x, y })
                     this.#popover.popup()
                 }
@@ -745,8 +749,13 @@ sidebarListModel.append(new SidebarItem({
     value: 'add-catalog',
 }))
 
+sidebarListModel.append(new SidebarItem({
+    type: 'action', icon: 'network-server-symbolic',
+    label: _('Audiobookshelf…'), value: 'audiobookshelf-account',
+}))
+
 const exportCatalogItems = () =>
-    Array.from(utils.gliter(sidebarListModel), ([, item]) => item.type === 'catalog' ? {
+    Array.from(utils.gliter(sidebarListModel), ([, item]) => item.type === 'catalog' && !item.value.startsWith('audiobookshelf:') ? {
         title: item.label,
         uri: item.value,
     } : null).filter(x => x)
@@ -795,8 +804,26 @@ export const Library = GObject.registerClass({
         'opds-view',
     ],
 }, class extends Gtk.Box {
+    #absView = new AudiobookshelfView()
+    #unsubscribe
+    #closed = false
     constructor(params) {
         super(params)
+        this._main_stack.add_child(this.#absView)
+        this.#absView.showSidebar = () => this._split_view.show_sidebar = true
+        const service = getAudiobookshelf()
+        const update = () => {
+            for (let i = sidebarListModel.get_n_items() - 1; i >= 0; i--)
+                if (sidebarListModel.get_item(i).value.startsWith('audiobookshelf:'))
+                    sidebarListModel.remove(i)
+            for (const library of service.libraries())
+                addCatalogItem(`${library.name} (${library.account.username})`,
+                    `audiobookshelf:${encodeURIComponent(library.account.id)}:${encodeURIComponent(library.id)}`)
+        }
+        update()
+        this.#unsubscribe = service.onChange(update)
+        for (const account of service.accounts)
+            service.refresh(account).catch(error => console.warn(error.message))
 
         this._breakpoint_bin.add_breakpoint(utils.connect(new Adw.Breakpoint({
             condition: Adw.BreakpointCondition.parse('max-width: 700px'),
@@ -881,10 +908,11 @@ export const Library = GObject.registerClass({
                 }))
             }
             return new Gtk.ListBoxRow({ child,
-                selectable: item.value !== 'add-catalog' })
+                selectable: item.type !== 'action' })
         })
         this._sidebar_list_box.connect('row-activated', (__, row) => {
             const { type, value } = row.child.item
+            if (value === 'audiobookshelf-account') return accountDialog(this.root)
             if (value === 'add-catalog') return this.addCatalog().catch(e => console.error(e))
             if (value === 'library') return this._main_stack.visible_child = this._library_toolbar_view
             if (type === 'catalog') return this.showCatalog(value)
@@ -909,6 +937,16 @@ export const Library = GObject.registerClass({
 
         this.insert_action_group('library', this._books_view.actionGroup)
         this.insert_action_group('catalog', this._opds_view.actionGroup)
+    }
+    shutdown() {
+        if (this.#closed) return
+        this.#closed = true
+        this.#unsubscribe?.()
+        this.#absView.shutdown()
+        // Clear callbacks while JavaScript is still available, before GTK tears
+        // down rows during finalization of the application window.
+        this._sidebar_list_box.set_header_func(null)
+        this._sidebar_list_box.bind_model(null, null)
     }
     #addCatalog(url) {
         this._sidebar_list_box.select_row(null)
@@ -966,6 +1004,17 @@ export const Library = GObject.registerClass({
         entry.grab_focus()
     }
     showCatalog(url) {
+        if (url.startsWith('audiobookshelf:')) {
+            const [, accountId, libraryId] = url.split(':')
+            const library = getAudiobookshelf().libraries().find(lib =>
+                lib.id === decodeURIComponent(libraryId)
+                && lib.account.id === decodeURIComponent(accountId))
+            if (library) {
+                this._main_stack.visible_child = this.#absView
+                this.#absView.load(library.account, library)
+            }
+            return
+        }
         this._main_stack.visible_child = this._catalog_toolbar_view
         this._opds_view.load(url)
     }

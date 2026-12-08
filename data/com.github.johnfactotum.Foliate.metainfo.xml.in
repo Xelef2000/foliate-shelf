@@ -49,6 +49,17 @@
         </screenshot>
     </screenshots>
     <releases>
+        <release version="3.3.1" date="2026-12-08">
+            <description>
+                <p>Foliate Shelf adds Audiobookshelf integration.</p>
+                <ul>
+                    <li>Sign in and browse ebook libraries as catalogs with cached covers.</li>
+                    <li>Download books automatically, choose per-library folders, and keep libraries downloaded.</li>
+                    <li>Sync EPUB reading positions in both directions, with offline updates and retries.</li>
+                    <li>Fix catalog header sizing and shutdown callback cleanup.</li>
+                </ul>
+            </description>
+        </release>
         <release version="3.3.0" date="2025-04-01">
             <url type="details">https://github.com/johnfactotum/foliate/releases/tag/3.3.0</url>
             <description>

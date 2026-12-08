@@ -1,20 +1,24 @@
 {
   "name": "foliate",
-  "version": "3.1.1",
-  "description": "Read e-books in style",
+  "version": "3.3.1",
+  "description": "Foliate ebook reader with Audiobookshelf libraries and progress sync",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/johnfactotum/foliate.git"
+    "url": "git+https://github.com/Xelef2000/foliate-shelf.git"
   },
   "author": "John Factotum",
   "license": "GPL-3.0-or-later",
   "bugs": {
-    "url": "https://github.com/johnfactotum/foliate/issues"
+    "url": "https://github.com/Xelef2000/foliate-shelf/issues"
   },
-  "homepage": "https://johnfactotum.github.io/foliate/",
+  "homepage": "https://github.com/Xelef2000/foliate-shelf",
   "type": "module",
   "devDependencies": {
     "@eslint/js": "^9.9.1",
     "globals": "^15.9.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:integration": "python3 tests/test-audiobookshelf.py"
   }
 }
