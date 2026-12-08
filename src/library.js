@@ -805,6 +805,7 @@ export const Library = GObject.registerClass({
     ],
 }, class extends Gtk.Box {
     #absView = new AudiobookshelfView()
+    #activeAbsCatalog
     #unsubscribe
     #closed = false
     constructor(params) {
@@ -813,12 +814,26 @@ export const Library = GObject.registerClass({
         this.#absView.showSidebar = () => this._split_view.show_sidebar = true
         const service = getAudiobookshelf()
         const update = () => {
+            const selected = this._main_stack.visible_child === this.#absView
+                ? this.#activeAbsCatalog
+                : this._sidebar_list_box.get_selected_row()?.child.item.value
+            const libraries = service.libraries()
+            const values = new Set(libraries.map(library =>
+                `audiobookshelf:${encodeURIComponent(library.account.id)}:${encodeURIComponent(library.id)}`))
             for (let i = sidebarListModel.get_n_items() - 1; i >= 0; i--)
                 if (sidebarListModel.get_item(i).value.startsWith('audiobookshelf:'))
                     sidebarListModel.remove(i)
-            for (const library of service.libraries())
+            for (const library of libraries)
                 addCatalogItem(`${library.name} (${library.account.username})`,
                     `audiobookshelf:${encodeURIComponent(library.account.id)}:${encodeURIComponent(library.id)}`)
+            if (selected?.startsWith('audiobookshelf:') && !values.has(selected)) {
+                this._main_stack.visible_child = this._library_toolbar_view
+                this._sidebar_list_box.select_row(this._sidebar_list_box.get_row_at_index(0))
+            } else if (selected) {
+                for (let i = 0; i < sidebarListModel.get_n_items(); i++)
+                    if (sidebarListModel.get_item(i).value === selected)
+                        this._sidebar_list_box.select_row(this._sidebar_list_box.get_row_at_index(i))
+            }
         }
         update()
         this.#unsubscribe = service.onChange(update)
@@ -1010,6 +1025,7 @@ export const Library = GObject.registerClass({
                 lib.id === decodeURIComponent(libraryId)
                 && lib.account.id === decodeURIComponent(accountId))
             if (library) {
+                this.#activeAbsCatalog = url
                 this._main_stack.visible_child = this.#absView
                 this.#absView.load(library.account, library)
             }

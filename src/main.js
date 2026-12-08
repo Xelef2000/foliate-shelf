@@ -14,7 +14,7 @@ import { setConsoleLogDomain } from 'console'
 // mimics (loosely) the `pkg` object set up by GJS if you run `package.init()`
 globalThis.pkg = {
     name: 'io.github.Xelef2000.FoliateShelf',
-    version: '3.3.3',
+    version: '3.3.4',
     MESON,
 }
 pkg.userAgent = `FoliateShelf/${pkg.version}`

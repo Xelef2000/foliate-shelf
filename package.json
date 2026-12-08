@@ -1,6 +1,6 @@
 {
   "name": "foliate-shelf",
-  "version": "3.3.3",
+  "version": "3.3.4",
   "description": "Foliate ebook reader with Audiobookshelf libraries and progress sync",
   "repository": {
     "type": "git",

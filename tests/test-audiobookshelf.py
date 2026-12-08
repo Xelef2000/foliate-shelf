@@ -103,8 +103,11 @@ if __name__ == '__main__':
                    'ABS_TEST_SERVER': f'http://127.0.0.1:{server.server_port}'}
             result = subprocess.run(
                 ['gjs', '-m', str(Path(__file__).with_name('audiobookshelf-integration.js'))],
-                env=env, check=True, timeout=30, capture_output=True, text=True)
+                env=env, timeout=30, capture_output=True, text=True)
             print(result.stdout, end='')
+            if result.returncode:
+                print(result.stderr)
+            result.check_returncode()
             assert 'Gjs-CRITICAL' not in result.stderr, result.stderr
             assert 'exceeds AdwBreakpointBin width' not in result.stderr, result.stderr
             assert Handler.downloads == 103, 'only newly discovered books should download'

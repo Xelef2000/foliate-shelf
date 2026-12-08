@@ -28,14 +28,23 @@ export const accountDialog = root => {
     if (service.accounts.length) {
         const accounts = new Adw.PreferencesGroup({ title: _('Accounts') })
         for (const account of service.accounts) {
-            const row = new Adw.ActionRow({ title: account.username, subtitle: account.server,
-                use_markup: false })
+            const row = new Adw.ExpanderRow({ title: account.username, subtitle: account.server,
+                use_markup: false, expanded: true })
             const remove = new Gtk.Button({ label: _('Sign Out'), valign: Gtk.Align.CENTER })
             remove.connect('clicked', () => {
                 service.signOut(account.id)
                 accounts.remove(row)
             })
             row.add_suffix(remove)
+            for (const library of service.libraries({ includeDisabled: true })
+                .filter(library => library.account.id === account.id)) {
+                const toggle = new Adw.SwitchRow({ title: library.name,
+                    subtitle: _('Show in catalogs and allow automatic downloads'),
+                    use_markup: false, active: service.libraryEnabled(account, library) })
+                toggle.connect('notify::active', () =>
+                    service.setLibraryEnabled(account, library, toggle.active))
+                row.add_row(toggle)
+            }
             accounts.add(row)
         }
         page.add(accounts)

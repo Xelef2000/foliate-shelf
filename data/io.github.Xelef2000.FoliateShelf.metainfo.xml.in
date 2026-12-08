@@ -49,6 +49,15 @@
         </screenshot>
     </screenshots>
     <releases>
+        <release version="3.3.4" date="2026-12-09">
+            <description>
+                <p>Choose which Audiobookshelf libraries appear in Foliate Shelf.</p>
+                <ul>
+                    <li>Enable or disable libraries with switches in the Accounts section.</li>
+                    <li>Pause automatic downloads for disabled libraries while retaining saved books and preferences.</li>
+                </ul>
+            </description>
+        </release>
         <release version="3.3.3" date="2026-12-08">
             <description>
                 <p>Fix missing icons when a host icon theme is unavailable in the Flatpak sandbox.</p>

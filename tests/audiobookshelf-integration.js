@@ -64,6 +64,20 @@ assert((await stats()).downloads === 102, 'periodic checks skip existing downloa
 await service.request(account, '/test/new-book', 'POST', {})
 await service.checkDownloads()
 assert((await stats()).downloads === 103, 'periodic check downloads new arrivals')
+service.setLibraryEnabled(account, library, false)
+assert(service.libraries().length === 0, 'disabled libraries are hidden from catalogs')
+assert(service.libraries({ includeDisabled: true }).length === 1, 'disabled libraries remain in account settings')
+assert(service.libraryState(account, library).downloadAll, 'automatic download preference retained')
+await service.refresh(account)
+assert(service.libraries().length === 0, 'server refresh does not re-enable a disabled library')
+await service.checkLibraryDownloads(account, library)
+assert((await stats()).downloads === 103, 'disabled libraries stop automatic downloads')
+const disabledState = JSON.parse(new TextDecoder().decode(stateFile.load_contents(null)[1]))
+assert(disabledState.catalogs[`${account.id}|${library.id}`].enabled === false,
+    'library visibility preference persisted')
+assert(service.libraryEnabled({ id: 'another-account' }, library), 'visibility is scoped to the account')
+service.setLibraryEnabled(account, library, true)
+assert(service.libraries().length === 1 && a.query_exists(null), 're-enabling restores the library without removing books')
 await service.setDownloadAll(account, library, false)
 await service.request(account, '/test/new-book', 'POST', {})
 await service.checkDownloads()
@@ -81,7 +95,7 @@ const credentials = Gio.File.new_for_path(`${directory}/audiobookshelf/credentia
 assert((credentials.query_info('unix::mode', 0, null).get_attribute_uint32('unix::mode') & 0o777)
     === 0o600, 'credentials private')
 if (GLib.getenv('ABS_TEST_UI')) {
-    await import('gi://Gtk?version=4.0')
+    const Gtk = (await import('gi://Gtk?version=4.0')).default
     const Adw = (await import('gi://Adw?version=1')).default
     await import('gi://WebKit?version=6.0')
     Adw.init()
@@ -132,6 +146,30 @@ if (GLib.getenv('ABS_TEST_UI')) {
     await widget._main_stack.visible_child.load(account, library)
     const [minimumWidth] = widget._main_stack.visible_child.measure(0, -1)
     assert(minimumWidth <= 600, `catalog header must fit modest windows, needs ${minimumWidth}px`)
+    const { accountDialog } = await import('../src/audiobookshelf-view.js')
+    let dialog
+    window.actionDialog = () => {
+        dialog = new Adw.Window({ transient_for: window, content: new Adw.ToolbarView() })
+        return { window: dialog, button: new Gtk.Button() }
+    }
+    accountDialog(window)
+    const findSwitch = widget => {
+        if (widget instanceof Adw.SwitchRow) return widget
+        for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+            const found = findSwitch(child)
+            if (found) return found
+        }
+    }
+    const toggle = findSwitch(dialog)
+    assert(toggle?.active, 'account section shows an enabled library switch')
+    toggle.active = false
+    assert(service.libraries().length === 0, 'account switch hides the catalog')
+    assert(widget._main_stack.visible_child === widget._library_toolbar_view,
+        'disabling the current catalog returns to All Books')
+    toggle.active = true
+    assert(service.libraries().length === 1, 'account switch restores the catalog')
+    dialog.destroy()
+    dialog.run_dispose()
     const loop = new GLib.MainLoop(null, false)
     GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
         widget.shutdown()

@@ -89,6 +89,7 @@ class Audiobookshelf {
     }
     async #checkLibraryDownloads(account, library) {
         const enabled = () => this.accounts.some(a => a.id === account.id)
+            && this.libraryEnabled(account, library)
             && this.libraryState(account, library).downloadAll
         if (!enabled()) return
         this.#notifyLibrary(account, library, { state: 'checking' })
@@ -232,9 +233,18 @@ class Audiobookshelf {
         write('credentials.json', this.#credentials)
         this.#changed()
     }
-    libraries() {
+    libraries({ includeDisabled = false } = {}) {
         return this.accounts.flatMap(account =>
-            (this.#state.libraries[account.id] ?? []).map(library => ({ ...library, account })))
+            (this.#state.libraries[account.id] ?? [])
+                .filter(library => includeDisabled || this.libraryEnabled(account, library))
+                .map(library => ({ ...library, account })))
+    }
+    libraryEnabled(account, library) {
+        return this.libraryState(account, library).enabled !== false
+    }
+    setLibraryEnabled(account, library, enabled) {
+        this.libraryState(account, library).enabled = enabled
+        this.#changed()
     }
     async refresh(account) {
         const result = await this.request(account, '/api/libraries')

@@ -24,7 +24,13 @@ Choose **Audiobookshelf…** in the library sidebar and enter your server URL,
 username, and password. URLs with a base path (for example,
 `https://books.example.org/audiobookshelf`) are supported. Each book library
 appears under Catalogs; podcasts are excluded and only items with a primary
-ebook are shown. Audiobookshelf groups ebook and audiobook libraries under the
+ebook are shown. In **Audiobookshelf… → Accounts**, expand an account and toggle
+individual libraries on or off. Disabled libraries disappear from catalogs and
+pause automatic downloads; downloaded files, reading data, and the library's
+download settings are retained. Re-enable a library to restore it. These choices
+are saved locally and do not delete libraries or books from the server.
+
+Audiobookshelf groups ebook and audiobook libraries under the
 same library type, so audio-only libraries may appear as empty catalogs.
 
 Click a book to download it into Foliate's application data directory and open
