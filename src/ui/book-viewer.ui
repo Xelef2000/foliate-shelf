@@ -32,7 +32,7 @@
       <attribute name="action">viewer.help-overlay</attribute>
     </item>
     <item>
-      <attribute name="label" translatable="yes">About Foliate</attribute>
+      <attribute name="label" translatable="yes">About Foliate Shelf</attribute>
       <attribute name="action">app.about</attribute>
     </item>
   </section>

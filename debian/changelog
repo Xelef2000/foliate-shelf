@@ -1,4 +1,4 @@
-foliate (3.3.1) unstable; urgency=medium
+foliate-shelf (3.3.1) unstable; urgency=medium
 
   * Add Audiobookshelf catalogs, automatic downloads, covers, and progress sync.
   * Fix catalog layout and shutdown cleanup.

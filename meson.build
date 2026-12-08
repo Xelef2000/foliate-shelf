@@ -1,4 +1,4 @@
-project('com.github.johnfactotum.Foliate',
+project('io.github.Xelef2000.FoliateShelf',
     version: '3.3.1',
     meson_version: '>= 0.59.0',
 )

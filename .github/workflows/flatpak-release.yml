@@ -65,7 +65,9 @@ jobs:
           sudo apt-get install -y flatpak flatpak-builder
           flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
       - name: Generate manifest for the checked-out release
-        run: python3 packaging/flatpak-release.py manifest source release-manifest.json
+        run: |
+          python3 packaging/flatpak-release.py manifest source release-manifest.json
+          python3 -c 'import json; print("FLATPAK_APP_ID=" + json.load(open("release-manifest.json"))["app-id"])' >> "$GITHUB_ENV"
       - name: Build release
         env:
           FLATPAK_ARCH: ${{ matrix.arch }}
@@ -77,11 +79,12 @@ jobs:
           flatpak build-bundle --arch="$FLATPAK_ARCH" \
             --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
             build-repo "bundles/foliate-shelf-$FLATPAK_ARCH.flatpak" \
-            com.github.johnfactotum.Foliate stable
+            "$FLATPAK_APP_ID" stable
+          printf '%s\n' "$FLATPAK_APP_ID" > "bundles/app-id-$FLATPAK_ARCH.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: flatpak-${{ matrix.arch }}
-          path: bundles/*.flatpak
+          path: bundles/*
           if-no-files-found: error
           retention-days: 7
 
@@ -130,6 +133,9 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
         run: |
+          cmp bundles/app-id-x86_64.txt bundles/app-id-aarch64.txt
+          FLATPAK_APP_ID=$(cat bundles/app-id-x86_64.txt)
+          printf 'FLATPAK_APP_ID=%s\n' "$FLATPAK_APP_ID" >> "$GITHUB_ENV"
           REPO_NAME=${REPOSITORY#*/}
           REPO_URL="https://${OWNER,,}.github.io/$REPO_NAME/repo/"
           mkdir -p site/repo signed-bundles
@@ -147,9 +153,9 @@ jobs:
               --gpg-keys="$RUNNER_TEMP/flatpak-public-key.gpg" \
               --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
               site/repo "signed-bundles/foliate-shelf-$RELEASE_TAG-$arch.flatpak" \
-              com.github.johnfactotum.Foliate stable
+              "$FLATPAK_APP_ID" stable
           done
-          python3 packaging/flatpak-release.py site site "$REPO_URL" "$RUNNER_TEMP/flatpak-public-key.gpg"
+          python3 packaging/flatpak-release.py site site "$REPO_URL" "$RUNNER_TEMP/flatpak-public-key.gpg" "$FLATPAK_APP_ID"
           cp site/foliate-shelf.flatpakrepo signed-bundles/
           cd signed-bundles
           sha256sum *.flatpak *.flatpakrepo > Flatpak-SHA256SUMS
@@ -201,7 +207,7 @@ jobs:
           curl --fail --retry 8 --retry-delay 5 --retry-all-errors             "${PAGES_URL%/}/foliate-shelf.flatpakrepo" -o "$RUNNER_TEMP/foliate-shelf.flatpakrepo"
           flatpak --user remote-add --if-not-exists --from foliate-shelf "$RUNNER_TEMP/foliate-shelf.flatpakrepo"
           for arch in x86_64 aarch64; do
-            flatpak --user remote-info --arch="$arch" foliate-shelf com.github.johnfactotum.Foliate//stable
+            flatpak --user remote-info --arch="$arch" foliate-shelf "$FLATPAK_APP_ID//stable"
           done
       - name: Remove signing key from the runner
         if: always()

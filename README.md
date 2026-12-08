@@ -1,4 +1,4 @@
-<img src="data/com.github.johnfactotum.Foliate.svg" align="left" style="margin-right:8px">
+<img src="data/io.github.Xelef2000.FoliateShelf.svg" align="left" style="margin-right:8px">
 <br><br>
 
 # Foliate Shelf
@@ -155,7 +155,7 @@ ninja -C build install
 You can then run it with
 
 ```
-GSETTINGS_SCHEMA_DIR=run/share/glib-2.0/schemas ./run/bin/foliate
+GSETTINGS_SCHEMA_DIR=run/share/glib-2.0/schemas ./run/bin/foliate-shelf
 ```
 
 ### Flatpak
@@ -166,8 +166,8 @@ Add the update repository once, then install:
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak remote-add --user --if-not-exists foliate-shelf https://xelef2000.github.io/foliate-shelf/foliate-shelf.flatpakrepo
-flatpak install --user foliate-shelf com.github.johnfactotum.Foliate
-flatpak run com.github.johnfactotum.Foliate
+flatpak install --user foliate-shelf io.github.Xelef2000.FoliateShelf
+flatpak run io.github.Xelef2000.FoliateShelf
 ```
 
 Your software manager or `flatpak update` installs subsequent releases from this
@@ -176,14 +176,16 @@ architecture-specific `.flatpak` bundle from [Releases](https://github.com/Xelef
 and install it with `flatpak install --user ./foliate-shelf-<tag>-<arch>.flatpak`.
 Bundles include the repository URL and public signing key for future updates.
 
-This fork currently uses Foliate's original application ID. Installing it
-replaces an existing Flatpak installation of upstream Foliate; it does not
-provide a second application alongside it. If you already have upstream Foliate
-installed, switch its origin explicitly:
+Foliate Shelf uses the application ID `io.github.Xelef2000.FoliateShelf` and
+can be installed alongside upstream Foliate. Its installed command is
+`foliate-shelf`, and settings, reading data, and Audiobookshelf accounts are
+stored separately under the new ID. Existing data under the former ID is left
+in place; it is not automatically imported from upstream Foliate.
 
-```sh
-flatpak install --user --reinstall foliate-shelf com.github.johnfactotum.Foliate
-```
+Release v3.3.1 used the former ID `com.github.johnfactotum.Foliate`. The new ID
+applies to builds made after the rename; already published v3.3.1 bundles retain
+their original identity. Once a release with the new ID is published, install
+it using the commands above rather than reinstalling the old application.
 
 #### Publishing Flatpaks
 
@@ -208,7 +210,7 @@ This keeps it small enough for [GitHub Pages limits](https://docs.github.com/en/
 GitHub Releases retains the standalone bundles for older releases.
 
 To build locally with Flatpak Builder, use
-`com.github.johnfactotum.Foliate.json`. The release workflow replaces its Git
+`io.github.Xelef2000.FoliateShelf.json`. The release workflow replaces its Git
 source with the checked-out release directory to avoid building a moving branch.
 
 ### Snap

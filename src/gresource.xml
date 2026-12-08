@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
-  <gresource prefix="/com/github/johnfactotum/Foliate">
+  <gresource prefix="/io/github/Xelef2000/FoliateShelf">
     <file>annotations.js</file>
     <file>app.js</file>
     <file>audiobookshelf.js</file>

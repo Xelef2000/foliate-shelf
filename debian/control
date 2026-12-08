@@ -1,4 +1,4 @@
-Source: foliate
+Source: foliate-shelf
 Section: gnome
 Priority: optional
 Maintainer: John Factotum <50942278+johnfactotum@users.noreply.github.com>
@@ -16,7 +16,7 @@ Homepage: https://github.com/Xelef2000/foliate-shelf
 Vcs-Browser: https://github.com/Xelef2000/foliate-shelf
 Vcs-Git: https://github.com/Xelef2000/foliate-shelf.git
 
-Package: foliate
+Package: foliate-shelf
 Architecture: all
 Depends: ${misc:Depends},
 	gjs (>= 1.82),

@@ -1,9 +1,9 @@
 {
-    "app-id": "com.github.johnfactotum.Foliate",
+    "app-id": "io.github.Xelef2000.FoliateShelf",
     "runtime": "org.gnome.Platform",
     "runtime-version": "49",
     "sdk": "org.gnome.Sdk",
-    "command": "foliate",
+    "command": "foliate-shelf",
     "finish-args": [
         "--share=network",
         "--share=ipc",
